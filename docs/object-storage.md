@@ -51,5 +51,5 @@ The storage token is what makes a media address impossible to guess. A UUID is n
 - `<variant>` names one processed size of the image, such as `w1080`.
 - Keys use only lowercase letters, digits, `/`, `.` and `-`, the characters that need no special handling ([AWS](https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-keys.html)).
 - Keys never contain a user id, a user's file name or other personal data ([Backblaze](https://www.backblaze.com/docs/cloud-storage-files), [OWASP](https://cheatsheetseries.owasp.org/cheatsheets/File_Upload_Cheat_Sheet.html)).
-- A key is written once, except when a processing job is retried. Writing an existing name in B2 hides the old version, which is still billed until the bucket's lifecycle deletes it ([Backblaze](https://www.backblaze.com/docs/cloud-storage-lifecycle-rules)): seven days later in the media bucket.
+- A key is written once, except when a processing job is retried or a client uses its upload URL again. Writing an existing name in B2 hides the old version, which is still billed until the bucket's lifecycle deletes it ([Backblaze](https://www.backblaze.com/docs/cloud-storage-lifecycle-rules)): a day later in the uploads bucket, seven days later in the media bucket.
 - The database stores keys, never addresses; the API builds addresses from them.

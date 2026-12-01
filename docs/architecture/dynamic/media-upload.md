@@ -181,7 +181,7 @@ sequenceDiagram
 ### Checks
 
 - Every check that matters runs in the API or the job, never only in the client.
-- The size the client declares is signed into the upload URL, checked again with `HEAD` at completion, and checked a third time by the job against the bytes it actually reads. The upload URL stays valid after completion, so the client can replace the file after `HEAD`; only the job's own check counts.
+- The size the client declares is signed into the upload URL, checked again with `HEAD` at completion, and checked a third time by the job against the bytes it actually reads. The upload URL stays valid after completion, so the client can replace the file after `HEAD`; only the job's own check counts. B2 refuses a `PUT` with a longer body than the signed length with 403, checked on staging on 2026-11-29.
 - The job reads the format and dimensions from the file's header before it decodes any pixel, and decodes only the first frame, so an animated or oversized image never reaches memory. A 40 MP frame is about 160 MB decoded, which is why each instance runs one image job at a time.
 - Nothing is ever read from the uploads bucket except by the job. What lands in the media bucket is always pixels the job encoded itself, never the uploaded file.
 - The job applies the EXIF orientation and converts to sRGB before it drops the metadata, so photos keep the way they look on the device that took them.
@@ -236,8 +236,7 @@ sequenceDiagram
 
 ## Known Gaps
 
-- Whether B2 refuses a presigned `PUT` whose body length differs from the signed `Content-Length` is not checked. If it does not, one upload URL can store up to 5 GB, as many times as the client likes within 10 minutes. A single user could then fill the account's 10 GB, shared by every environment, and block every upload and every processing job until the uploads lifecycle has removed the files, up to 72 hours later.
-- Quotas and the storage budget count the size the client declares. Until it is known that B2 enforces the signed `Content-Length`, a client that declares 1 KB and uploads more is not stopped by them.
+- A presigned upload URL can be used again and again within its 10 minutes. B2 accepts each `PUT` of the signed length and, as for any rewritten name, keeps the earlier version, which counts towards storage until the uploads lifecycle deletes it ([Object Storage](../../object-storage.md#keys)). The quotas and the storage budget count one declared size per media, so they do not bound this: a client that repeats a 10 MB `PUT` about 1,000 times fills the account's 10 GB, shared by every environment, and blocks every upload and every processing job until the uploads lifecycle has removed the files, up to 72 hours later.
 - How much space the three variants of an image take has not been measured, so how many images fit in each budget is not known yet; about 250 KB per image is an estimate.
 - A job whose process stopped waits up to 5 minutes for its lease to end, so its image is late by that much.
 - An image that runs the instance out of memory takes the API down with it, up to 3 times before its media is Failed.
